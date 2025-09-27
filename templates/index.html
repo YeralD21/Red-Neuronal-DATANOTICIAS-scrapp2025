@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Red Neuronal - Predicción de Impacto de Noticias</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-color: #1f2937;
+            --light-color: #f8fafc;
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-success: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--dark-color);
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .hero-section {
+            background: var(--gradient-primary);
+            color: white;
+            padding: 4rem 0;
+            text-align: center;
+        }
+
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        .card-header {
+            background: var(--gradient-primary);
+            color: white;
+            border-radius: 20px 20px 0 0 !important;
+            padding: 1.5rem;
+            border: none;
+        }
+
+        .metric-card {
+            background: var(--gradient-success);
+            color: white;
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-label {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .prediction-form {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-control {
+            border-radius: 10px;
+            border: 2px solid #e5e7eb;
+            padding: 1rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-primary {
+            background: var(--gradient-primary);
+            border: none;
+            border-radius: 10px;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+        }
+
+        .result-card {
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            border-left: 5px solid;
+        }
+
+        .result-high-impact {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left-color: var(--warning-color);
+        }
+
+        .result-low-impact {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-left-color: var(--primary-color);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .example-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .impact-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .impact-high {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .impact-low {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .confidence-bar {
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: var(--gradient-success);
+            transition: width 0.3s ease;
+        }
+
+        .keywords-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .keyword-tag {
+            background: var(--primary-color);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--dark-color);
+        }
+
+        .footer {
+            background: var(--dark-color);
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            margin-top: 4rem;
+        }
+
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2.5rem;
+            }
+            
+            .metric-value {
+                font-size: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light fixed-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="fas fa-brain me-2"></i>
+                Red Neuronal Noticias
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#prediccion">Predicción</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#estadisticas">Estadísticas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#ejemplos">Ejemplos</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="container">
+            <h1 class="hero-title">🧠 Red Neuronal Inteligente</h1>
+            <p class="hero-subtitle">Predicción de Impacto de Noticias con IA Avanzada</p>
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-chart-line me-2"></i>
+                                Modelo Entrenado con 99.21% de Precisión
+                            </h5>
+                            <p class="card-text">
+                                Sistema de machine learning que analiza el contenido de noticias para predecir 
+                                si tienen alto impacto nacional/internacional basándose en palabras clave específicas.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <div class="container mt-5">
+        <!-- Predicción Section -->
+        <section id="prediccion" class="mb-5">
+            <div class="row">
+                <div class="col-lg-8 mx-auto">
+                    <div class="prediction-form">
+                        <h2 class="section-title text-center">
+                            <i class="fas fa-magic me-2"></i>
+                            Predicción de Impacto
+                        </h2>
+                        <p class="text-center text-muted mb-4">
+                            Ingresa el contenido de una noticia para predecir su nivel de impacto
+                        </p>
+                        
+                        <form id="predictionForm">
+                            <div class="mb-3">
+                                <label for="textoInput" class="form-label fw-semibold">
+                                    <i class="fas fa-newspaper me-2"></i>
+                                    Contenido de la Noticia
+                                </label>
+                                <textarea 
+                                    class="form-control" 
+                                    id="textoInput" 
+                                    rows="6" 
+                                    placeholder="Escribe aquí el contenido de la noticia que quieres analizar..."
+                                    required
+                                ></textarea>
+                            </div>
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-search me-2"></i>
+                                    Analizar Noticia
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Loading -->
+                        <div id="loading" class="loading">
+                            <div class="spinner"></div>
+                            <p>Analizando noticia...</p>
+                        </div>
+
+                        <!-- Resultado -->
+                        <div id="resultado" class="result-card" style="display: none;">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-chart-bar me-2"></i>
+                                    Resultado del Análisis
+                                </h5>
+                                <span id="prediccionBadge" class="impact-badge"></span>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Probabilidad:</strong> <span id="probabilidad"></span></p>
+                                    <p><strong>Confianza:</strong> <span id="confianza"></span></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Palabras Clave Encontradas:</strong> <span id="numPalabras"></span></p>
+                                    <div class="confidence-bar">
+                                        <div id="confidenceBar" class="confidence-fill"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="palabrasClave" class="keywords-list"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Estadísticas Section -->
+        <section id="estadisticas" class="mb-5">
+            <h2 class="section-title text-center">
+                <i class="fas fa-chart-pie me-2"></i>
+                Estadísticas del Dataset
+            </h2>
+            
+            <div id="estadisticasContainer">
+                <div class="text-center">
+                    <div class="spinner"></div>
+                    <p>Cargando estadísticas...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ejemplos Section -->
+        <section id="ejemplos" class="mb-5">
+            <h2 class="section-title text-center">
+                <i class="fas fa-list-alt me-2"></i>
+                Ejemplos del Dataset
+            </h2>
+            
+            <div id="ejemplosContainer">
+                <div class="text-center">
+                    <div class="spinner"></div>
+                    <p>Cargando ejemplos...</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-brain me-2"></i>Red Neuronal Noticias</h5>
+                    <p>Sistema de machine learning para predicción de impacto de noticias</p>
+                </div>
+                <div class="col-md-6">
+                    <h5>Métricas del Modelo</h5>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check-circle me-2"></i>Accuracy: 99.21%</li>
+                        <li><i class="fas fa-check-circle me-2"></i>F1-Score: 99.10%</li>
+                        <li><i class="fas fa-check-circle me-2"></i>AUC-ROC: 99.94%</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Variables globales
+        let estadisticas = null;
+        let ejemplos = null;
+
+        // Cargar estadísticas al cargar la página
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarEstadisticas();
+            cargarEjemplos();
+        });
+
+        // Formulario de predicción
+        document.getElementById('predictionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const texto = document.getElementById('textoInput').value.trim();
+            if (!texto) {
+                alert('Por favor, ingresa un texto para analizar');
+                return;
+            }
+
+            mostrarLoading(true);
+            
+            fetch('/api/prediccion', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ texto: texto })
+            })
+            .then(response => response.json())
+            .then(data => {
+                mostrarLoading(false);
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    return;
+                }
+                mostrarResultado(data);
+            })
+            .catch(error => {
+                mostrarLoading(false);
+                console.error('Error:', error);
+                alert('Error al procesar la predicción');
+            });
+        });
+
+        function mostrarLoading(mostrar) {
+            document.getElementById('loading').style.display = mostrar ? 'block' : 'none';
+            document.getElementById('resultado').style.display = 'none';
+        }
+
+        function mostrarResultado(data) {
+            const resultado = document.getElementById('resultado');
+            const prediccionBadge = document.getElementById('prediccionBadge');
+            const probabilidad = document.getElementById('probabilidad');
+            const confianza = document.getElementById('confianza');
+            const numPalabras = document.getElementById('numPalabras');
+            const confidenceBar = document.getElementById('confidenceBar');
+            const palabrasClave = document.getElementById('palabrasClave');
+
+            // Configurar resultado
+            if (data.prediccion === 'Alto Impacto') {
+                resultado.className = 'result-card result-high-impact';
+                prediccionBadge.className = 'impact-badge impact-high';
+                prediccionBadge.textContent = '🔥 Alto Impacto';
+            } else {
+                resultado.className = 'result-card result-low-impact';
+                prediccionBadge.className = 'impact-badge impact-low';
+                prediccionBadge.textContent = '📰 Bajo Impacto';
+            }
+
+            probabilidad.textContent = (data.probabilidad * 100).toFixed(2) + '%';
+            confianza.textContent = (data.confianza * 100).toFixed(2) + '%';
+            numPalabras.textContent = data.numero_palabras_clave;
+
+            // Barra de confianza
+            confidenceBar.style.width = (data.confianza * 100) + '%';
+
+            // Palabras clave
+            palabrasClave.innerHTML = '';
+            if (data.palabras_clave_encontradas.length > 0) {
+                data.palabras_clave_encontradas.forEach(palabra => {
+                    const tag = document.createElement('span');
+                    tag.className = 'keyword-tag';
+                    tag.textContent = palabra;
+                    palabrasClave.appendChild(tag);
+                });
+            } else {
+                palabrasClave.innerHTML = '<span class="text-muted">No se encontraron palabras clave</span>';
+            }
+
+            resultado.style.display = 'block';
+        }
+
+        function cargarEstadisticas() {
+            fetch('/api/estadisticas')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        document.getElementById('estadisticasContainer').innerHTML = 
+                            '<div class="alert alert-danger">Error al cargar estadísticas: ' + data.error + '</div>';
+                        return;
+                    }
+                    estadisticas = data;
+                    mostrarEstadisticas(data);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    document.getElementById('estadisticasContainer').innerHTML = 
+                        '<div class="alert alert-danger">Error al cargar estadísticas</div>';
+                });
+        }
+
+        function mostrarEstadisticas(data) {
+            const container = document.getElementById('estadisticasContainer');
+            
+            container.innerHTML = `
+                <div class="stats-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">${data.total_noticias.toLocaleString()}</div>
+                        <div class="metric-label">Total Noticias</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${data.noticias_alto_impacto.toLocaleString()}</div>
+                        <div class="metric-label">Alto Impacto</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${data.noticias_bajo_impacto.toLocaleString()}</div>
+                        <div class="metric-label">Bajo Impacto</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${data.porcentaje_alto_impacto.toFixed(1)}%</div>
+                        <div class="metric-label">% Alto Impacto</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h4 class="mb-3">Distribución por Categoría</h4>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Categoría</th>
+                                    <th>Total</th>
+                                    <th>Con Impacto</th>
+                                    <th>% Impacto</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${Object.entries(data.distribucion_categoria).map(([categoria, stats]) => `
+                                    <tr>
+                                        <td><strong>${categoria}</strong></td>
+                                        <td>${stats.Total}</td>
+                                        <td>${stats.Con_Impacto}</td>
+                                        <td><span class="badge bg-primary">${(stats.Porcentaje_Impacto * 100).toFixed(1)}%</span></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h4 class="mb-3">Estadísticas de Longitud</h4>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="h4 text-primary">${Math.round(data.longitud_promedio)}</div>
+                                <small class="text-muted">Promedio (chars)</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="h4 text-primary">${Math.round(data.longitud_mediana)}</div>
+                                <small class="text-muted">Mediana (chars)</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="h4 text-primary">${data.longitud_minima}</div>
+                                <small class="text-muted">Mínimo (chars)</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="h4 text-primary">${data.longitud_maxima}</div>
+                                <small class="text-muted">Máximo (chars)</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function cargarEjemplos() {
+            fetch('/api/ejemplos')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        document.getElementById('ejemplosContainer').innerHTML = 
+                            '<div class="alert alert-danger">Error al cargar ejemplos: ' + data.error + '</div>';
+                        return;
+                    }
+                    ejemplos = data;
+                    mostrarEjemplos(data);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    document.getElementById('ejemplosContainer').innerHTML = 
+                        '<div class="alert alert-danger">Error al cargar ejemplos</div>';
+                });
+        }
+
+        function mostrarEjemplos(data) {
+            const container = document.getElementById('ejemplosContainer');
+            
+            container.innerHTML = data.map((ejemplo, index) => `
+                <div class="example-card">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="mb-0">Ejemplo ${index + 1}</h6>
+                        <span class="impact-badge ${ejemplo.prediccion === 'Alto Impacto' ? 'impact-high' : 'impact-low'}">
+                            ${ejemplo.prediccion === 'Alto Impacto' ? '🔥 Alto Impacto' : '📰 Bajo Impacto'}
+                        </span>
+                    </div>
+                    <h6 class="fw-semibold mb-2">${ejemplo.titulo}</h6>
+                    <p class="text-muted mb-2">${ejemplo.contenido.substring(0, 200)}...</p>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <strong>Categoría:</strong> ${ejemplo.categoria}<br>
+                                <strong>Probabilidad:</strong> ${(ejemplo.probabilidad * 100).toFixed(2)}%<br>
+                                <strong>Confianza:</strong> ${(ejemplo.confianza * 100).toFixed(2)}%
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <strong>Palabras Clave:</strong> ${ejemplo.palabras_clave.length}<br>
+                                ${ejemplo.palabras_clave.length > 0 ? 
+                                    `<strong>Encontradas:</strong> ${ejemplo.palabras_clave.join(', ')}` : 
+                                    'No se encontraron palabras clave'
+                                }
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
